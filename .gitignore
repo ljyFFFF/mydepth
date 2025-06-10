@@ -1,0 +1,6 @@
+metric_depth/checkpoints
+metric_depth/wandb
+metric_depth/zoedepth copy
+metric_depth/depth_anything_finetune
+*.zip
+

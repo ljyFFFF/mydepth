@@ -294,31 +294,54 @@ class DataLoadPreprocess(Dataset):
         focal = float(sample_path.split()[2])
         sample = {}
 
+
+
         if self.mode == 'train':
             if self.config.dataset == 'kitti' and self.config.use_right and random.random() > 0.5:
-                image_path = os.path.join(
-                    self.config.data_path, remove_leading_slash(sample_path.split()[3]))
-                depth_path = os.path.join(
-                    self.config.gt_path, remove_leading_slash(sample_path.split()[4]))
+                # image_path = os.path.join(
+                    # self.config.data_path, remove_leading_slash(sample_path.split()[3]))
+                # depth_path = os.path.join(
+                #     self.config.gt_path, remove_leading_slash(sample_path.split()[4]))
+                image_path = sample_path.split()[3]
+                depth_path = sample_path.split()[4]
             else:
-                image_path = os.path.join(
-                    self.config.data_path, remove_leading_slash(sample_path.split()[0]))
-                depth_path = os.path.join(
-                    self.config.gt_path, remove_leading_slash(sample_path.split()[1]))
+                # image_path = os.path.join(
+                #     self.config.data_path, remove_leading_slash(sample_path.split()[0]))
+                # depth_path = os.path.join(
+                #     self.config.gt_path, remove_leading_slash(sample_path.split()[1]))
+                image_path = sample_path.split()[0]
+                depth_path = sample_path.split()[1]
+        # if self.mode == 'train':
+        #     if self.config.dataset == 'kitti' and self.config.use_right and random.random() > 0.5:
+        #         image_path = os.path.join(
+        #             self.config.data_path, remove_leading_slash(sample_path.split()[3]))
+        #         depth_path = os.path.join(
+        #             self.config.gt_path, remove_leading_slash(sample_path.split()[4]))
+        #     else:
+        #         image_path = os.path.join(
+        #             self.config.data_path, remove_leading_slash(sample_path.split()[0]))
+        #         depth_path = os.path.join(
+        #             self.config.gt_path, remove_leading_slash(sample_path.split()[1]))
 
             image = self.reader.open(image_path)
             depth_gt = self.reader.open(depth_path)
             w, h = image.size
-
+            self.config.do_kb_crop = True
             if self.config.do_kb_crop:
                 height = image.height
                 width = image.width
-                top_margin = int(height - 352)
-                left_margin = int((width - 1216) / 2)
+                top_margin = int(height - 364)
+                # top_margin = int(height - 352)
+                # left_margin = int((width - 1216) / 2)
+                left_margin = int((width - 1218) / 2)
+                # depth_gt = depth_gt.crop(
+                #     (left_margin, top_margin, left_margin + 1216, top_margin + 352))
+                # image = image.crop(
+                #     (left_margin, top_margin, left_margin + 1216, top_margin + 352))
                 depth_gt = depth_gt.crop(
-                    (left_margin, top_margin, left_margin + 1216, top_margin + 352))
+                    (left_margin, top_margin, left_margin + 1218, top_margin + 364))
                 image = image.crop(
-                    (left_margin, top_margin, left_margin + 1216, top_margin + 352))
+                    (left_margin, top_margin, left_margin + 1218, top_margin + 364))
 
             # Avoid blank boundaries due to pixel registration?
             # Train images have white border. Test images have black border.
@@ -368,22 +391,26 @@ class DataLoadPreprocess(Dataset):
                                   depth_gt < self.config.max_depth).squeeze()[None, ...]
             sample = {'image': image, 'depth': depth_gt, 'focal': focal,
                       'mask': mask, **sample}
-
+        
+        
+        
         else:
             if self.mode == 'online_eval':
                 data_path = self.config.data_path_eval
             else:
                 data_path = self.config.data_path
 
-            image_path = os.path.join(
-                data_path, remove_leading_slash(sample_path.split()[0]))
+            # image_path = os.path.join(
+                # data_path, remove_leading_slash(sample_path.split()[0]))
+            image_path = sample_path.split()[0]
             image = np.asarray(self.reader.open(image_path),
                                dtype=np.float32) / 255.0
 
             if self.mode == 'online_eval':
                 gt_path = self.config.gt_path_eval
-                depth_path = os.path.join(
-                    gt_path, remove_leading_slash(sample_path.split()[1]))
+                # depth_path = os.path.join(
+                    # gt_path, remove_leading_slash(sample_path.split()[1]))
+                depth_path = sample_path.split()[1]
                 has_valid_depth = False
                 try:
                     depth_gt = self.reader.open(depth_path)
@@ -404,17 +431,61 @@ class DataLoadPreprocess(Dataset):
                         depth_gt >= self.config.min_depth, depth_gt <= self.config.max_depth).squeeze()[None, ...]
                 else:
                     mask = False
+        # else:
+        #     if self.mode == 'online_eval':
+        #         data_path = self.config.data_path_eval
+        #     else:
+        #         data_path = self.config.data_path
 
+        #     image_path = os.path.join(
+        #         data_path, remove_leading_slash(sample_path.split()[0]))
+        #     image = np.asarray(self.reader.open(image_path),
+        #                        dtype=np.float32) / 255.0
+
+        #     if self.mode == 'online_eval':
+        #         gt_path = self.config.gt_path_eval
+        #         depth_path = os.path.join(
+        #             gt_path, remove_leading_slash(sample_path.split()[1]))
+        #         has_valid_depth = False
+        #         try:
+        #             depth_gt = self.reader.open(depth_path)
+        #             has_valid_depth = True
+        #         except IOError:
+        #             depth_gt = False
+        #             # print('Missing gt for {}'.format(image_path))
+
+        #         if has_valid_depth:
+        #             depth_gt = np.asarray(depth_gt, dtype=np.float32)
+        #             depth_gt = np.expand_dims(depth_gt, axis=2)
+        #             if self.config.dataset == 'nyu':
+        #                 depth_gt = depth_gt / 1000.0
+        #             else:
+        #                 depth_gt = depth_gt / 256.0
+
+        #             mask = np.logical_and(
+        #                 depth_gt >= self.config.min_depth, depth_gt <= self.config.max_depth).squeeze()[None, ...]
+        #         else:
+                    # mask = False
             if self.config.do_kb_crop:
                 height = image.shape[0]
                 width = image.shape[1]
-                top_margin = int(height - 352)
-                left_margin = int((width - 1216) / 2)
-                image = image[top_margin:top_margin + 352,
-                              left_margin:left_margin + 1216, :]
+                top_margin = int(height - 364)
+                left_margin = int((width - 1218) / 2)
+                image = image[top_margin:top_margin + 364,
+                              left_margin:left_margin + 1218, :]
                 if self.mode == 'online_eval' and has_valid_depth:
                     depth_gt = depth_gt[top_margin:top_margin +
-                                        352, left_margin:left_margin + 1216, :]
+                                        364, left_margin:left_margin + 1218, :]
+            # if self.config.do_kb_crop:
+            #     height = image.shape[0]
+            #     width = image.shape[1]
+            #     top_margin = int(height - 352)
+            #     left_margin = int((width - 1216) / 2)
+            #     image = image[top_margin:top_margin + 352,
+            #                   left_margin:left_margin + 1216, :]
+            #     if self.mode == 'online_eval' and has_valid_depth:
+            #         depth_gt = depth_gt[top_margin:top_margin +
+            #                             352, left_margin:left_margin + 1216, :]
 
             if self.mode == 'online_eval':
                 sample = {'image': image, 'depth': depth_gt, 'focal': focal, 'has_valid_depth': has_valid_depth,

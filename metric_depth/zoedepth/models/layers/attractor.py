@@ -154,10 +154,18 @@ class AttractorLayerUnnormed(nn.Module):
         self.attractor_type = attractor_type
         self.memory_efficient = memory_efficient
 
+
+
+        # self.pre_net = nn.Sequential(
+        #     nn.Conv2d(in_features, mlp_dim, 1, 1, 0),
+        #     nn.ReLU(inplace=True),
+        #     nn.Conv2d(mlp_dim, n_attractors*2, 1, 1, 0),  # x2 for linear norm
+        #     nn.ReLU(inplace=True)
+        # )
         self._net = nn.Sequential(
             nn.Conv2d(in_features, mlp_dim, 1, 1, 0),
             nn.ReLU(inplace=True),
-            nn.Conv2d(mlp_dim, n_attractors, 1, 1, 0),
+            nn.Conv2d(mlp_dim, n_bins, 1, 1, 0),
             nn.Softplus()
         )
 
@@ -176,6 +184,7 @@ class AttractorLayerUnnormed(nn.Module):
                     prev_b_embedding, x.shape[-2:], mode='bilinear', align_corners=True)
             x = x + prev_b_embedding
 
+
         A = self._net(x)
         n, c, h, w = A.shape
 
@@ -183,26 +192,29 @@ class AttractorLayerUnnormed(nn.Module):
             b_prev, (h, w), mode='bilinear', align_corners=True)
         b_centers = b_prev
 
-        if self.attractor_type == 'exp':
-            dist = exp_attractor
-        else:
-            dist = inv_attractor
+        
+        # if self.attractor_type == 'exp':
+        #     dist = exp_attractor
+        # else:
+        #     dist = inv_attractor
 
-        if not self.memory_efficient:
-            func = {'mean': torch.mean, 'sum': torch.sum}[self.kind]
-            # .shape N, nbins, h, w
-            delta_c = func(
-                dist(A.unsqueeze(2) - b_centers.unsqueeze(1)), dim=1)
-        else:
-            delta_c = torch.zeros_like(b_centers, device=b_centers.device)
-            for i in range(self.n_attractors):
-                delta_c += dist(A[:, i, ...].unsqueeze(1) -
-                                b_centers)  # .shape N, nbins, h, w
+        # if not self.memory_efficient:
+        #     func = {'mean': torch.mean, 'sum': torch.sum}[self.kind]
+        #     # .shape N, nbins, h, w
+        #     delta_c = func(
+        #         dist(A.unsqueeze(2) - b_centers.unsqueeze(1)), dim=1)
+        # else:
+        #     delta_c = torch.zeros_like(b_centers, device=b_centers.device)
+        #     for i in range(self.n_attractors):
+        #         delta_c += dist(A[:, i, ...].unsqueeze(1) -
+        #                         b_centers)  # .shape N, nbins, h, w
 
-            if self.kind == 'mean':
-                delta_c = delta_c / self.n_attractors
+        #     if self.kind == 'mean':
+        #         delta_c = delta_c / self.n_attractors
 
-        b_new_centers = b_centers + delta_c
+        # b_new_centers = b_centers + delta_c
+        b_new_centers = b_centers + A
+
         B_centers = b_new_centers
 
         return b_new_centers, B_centers

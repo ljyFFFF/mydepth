@@ -43,7 +43,8 @@ class Trainer(BaseTrainer):
         self.device = device
         self.silog_loss = SILogLoss()
         self.grad_loss = GradL1Loss()
-        self.scaler = amp.GradScaler(enabled=self.config.use_amp)
+        # self.scaler = amp.GradScaler(enabled=self.config.use_amp)
+        self.scaler = amp.GradScaler(device, enabled=self.config.use_amp)
 
     def train_on_batch(self, batch, train_step):
         """
@@ -61,7 +62,8 @@ class Trainer(BaseTrainer):
 
         losses = {}
 
-        with amp.autocast(enabled=self.config.use_amp):
+        with torch.amp.autocast(device_type='cuda', enabled=self.config.use_amp):
+
 
             output = self.model(images)
             pred_depths = output['metric_depth']

@@ -182,6 +182,7 @@ class PrepForMidas(object):
         #     mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5])
         self.normalization = Normalize(
             mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+        do_resize = False
         self.resizer = Resize(net_w, net_h, keep_aspect_ratio=keep_aspect_ratio, ensure_multiple_of=14, resize_method=resize_mode) \
             if do_resize else nn.Identity()
 
@@ -267,13 +268,16 @@ class DepthAnythingCore(nn.Module):
         
         with torch.set_grad_enabled(self.trainable):
 
-            rel_depth = self.core(x)
+            # rel_depth,feats ,size= self.core(x)
+            rel_depth= self.core(x)
             if not self.fetch_features:
                 return rel_depth
         out = [self.core_out[k] for k in self.layer_names]
 
         if return_rel_depth:
+            # return rel_depth, feats,size
             return rel_depth, out
+
         return out
 
     def get_rel_pos_params(self):
@@ -338,7 +342,7 @@ class DepthAnythingCore(nn.Module):
         
         depth_anything = DPT_DINOv2(out_channels=[256, 512, 1024, 1024], use_clstoken=False)
         
-        state_dict = torch.load('./checkpoints/depth_anything_vitl14.pth', map_location='cpu')
+        state_dict = torch.load('./checkpoints/depth_anything_v2_vitl.pth', map_location='cpu')
         depth_anything.load_state_dict(state_dict)
         
         kwargs.update({'keep_aspect_ratio': force_keep_ar})

@@ -47,18 +47,46 @@ COMMON_CONFIG = {
 }
 
 DATASETS_CONFIG = {
+    # "kitti": {
+    #     "dataset": "kitti",
+    #     "min_depth": 0.001,
+    #     "max_depth": 80,
+    #     "data_path": os.path.join(HOME_DIR, "Kitti/raw_data"),
+    #     "gt_path": os.path.join(HOME_DIR, "Kitti/data_depth_annotated_zoedepth"),
+    #     "filenames_file": "./train_test_inputs/kitti_eigen_train_files_with_gt.txt",
+    #     "input_height": 352,
+    #     "input_width": 1216,  # 704
+    #     "data_path_eval": os.path.join(HOME_DIR, "Kitti/raw_data"),
+    #     "gt_path_eval": os.path.join(HOME_DIR, "Kitti/data_depth_annotated_zoedepth"),
+    #     "filenames_file_eval": "./train_test_inputs/kitti_eigen_test_files_with_gt.txt",
+
+    #     "min_depth_eval": 1e-3,
+    #     "max_depth_eval": 80,
+
+    #     "do_random_rotate": True,
+    #     "degree": 1.0,
+    #     "do_kb_crop": True,
+    #     "garg_crop": True,
+    #     "eigen_crop": False,
+    #     "use_right": False
+    # },
+
     "kitti": {
         "dataset": "kitti",
         "min_depth": 0.001,
         "max_depth": 80,
-        "data_path": os.path.join(HOME_DIR, "Kitti/raw_data"),
-        "gt_path": os.path.join(HOME_DIR, "Kitti/data_depth_annotated_zoedepth"),
-        "filenames_file": "./train_test_inputs/kitti_eigen_train_files_with_gt.txt",
+        # "data_path": os.path.join(HOME_DIR, "Kitti/raw_data"),
+        "data_path": "",
+        # "gt_path": os.path.join(HOME_DIR, "Kitti/data_depth_annotated_zoedepth"),
+        "gt_path": "",
+        "filenames_file": "./train_test_inputs/train.txt",
         "input_height": 352,
         "input_width": 1216,  # 704
-        "data_path_eval": os.path.join(HOME_DIR, "Kitti/raw_data"),
-        "gt_path_eval": os.path.join(HOME_DIR, "Kitti/data_depth_annotated_zoedepth"),
-        "filenames_file_eval": "./train_test_inputs/kitti_eigen_test_files_with_gt.txt",
+        # "data_path_eval": os.path.join(HOME_DIR, "Kitti/raw_data"),
+        "data_path_eval": "",
+        # "gt_path_eval": os.path.join(HOME_DIR, "Kitti/data_depth_annotated_zoedepth"),
+        "gt_path_eval": "",
+        "filenames_file_eval": "./train_test_inputs/val.txt",
 
         "min_depth_eval": 1e-3,
         "max_depth_eval": 80,

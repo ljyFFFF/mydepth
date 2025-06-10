@@ -154,4 +154,5 @@ class DPT_DINOv2(nn.Module):
         depth = F.interpolate(depth, size=(h, w), mode="bilinear", align_corners=True)
         depth = F.relu(depth)
 
+        # return depth.squeeze(1),features,(patch_h, patch_w)
         return depth.squeeze(1)

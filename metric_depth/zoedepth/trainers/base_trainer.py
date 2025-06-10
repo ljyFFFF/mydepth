@@ -41,6 +41,7 @@ from zoedepth.utils.config import flatten
 from zoedepth.utils.misc import RunningAverageDict, colorize, colors
 
 
+
 def is_rank_zero(args):
     return args.rank == 0
 

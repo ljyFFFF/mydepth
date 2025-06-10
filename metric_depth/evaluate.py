@@ -134,16 +134,18 @@ def eval_model(model_name, pretrained_resource, dataset='nyu', **kwargs):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument("-m", "--model", type=str,
-                        required=True, help="Name of the model to evaluate")
-    parser.add_argument("-p", "--pretrained_resource", type=str,
-                        required=False, default="", help="Pretrained resource to use for fetching weights. If not set, default resource from model config is used,  Refer models.model_io.load_state_from_resource for more details.")
-    parser.add_argument("-d", "--dataset", type=str, required=False,
-                        default='nyu', help="Dataset to evaluate on")
+    # parser.add_argument("-m", "--model", type=str,
+    #                     required=True, help="Name of the model to evaluate")
+    # parser.add_argument("-p", "--pretrained_resource", type=str,
+    #                     required=False, default="", help="Pretrained resource to use for fetching weights. If not set, default resource from model config is used,  Refer models.model_io.load_state_from_resource for more details.")
+    # parser.add_argument("-d", "--dataset", type=str, required=False,
+    #                     default='nyu', help="Dataset to evaluate on")
 
     args, unknown_args = parser.parse_known_args()
     overwrite_kwargs = parse_unknown(unknown_args)
-
+    args.model = 'zoedepth'
+    args.dataset = "kitti"
+    args.pretrained_resource = "local::depth_anything_finetune/ZoeDepthv1_10-Jun_00-04-6f756e384518_best.pt"
     if "ALL_INDOOR" in args.dataset:
         datasets = ALL_INDOOR
     elif "ALL_OUTDOOR" in args.dataset:

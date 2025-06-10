@@ -386,7 +386,7 @@ def eval_log_regression_with_model(
     else:
         finetune_dataset = None
 
-    with torch.cuda.amp.autocast(dtype=autocast_dtype):
+    with torch.amp.autocast(device_type='cuda', dtype=autocast_dtype):
         results_dict_logreg = eval_log_regression(
             model=model,
             train_dataset=train_dataset,
@@ -400,6 +400,7 @@ def eval_log_regression_with_model(
             train_features_device=train_features_device,
             max_train_iters=max_train_iters,
         )
+
 
     results_dict = {
         "top-1": results_dict_logreg["top-1"].cpu().numpy() * 100.0,
