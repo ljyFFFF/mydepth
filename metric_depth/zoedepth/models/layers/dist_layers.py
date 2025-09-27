@@ -86,16 +86,27 @@ class ConditionalLogBinomial(nn.Module):
         self.p_eps = p_eps
         self.max_temp = max_temp
         self.min_temp = min_temp
-        self.log_binomial_transform = LogBinomial(n_classes, act=act)
+        # self.log_binomial_transform = LogBinomial(n_classes, act=act)
         bottleneck = (in_features + condition_dim) // bottleneck_factor
+        # bottleneck = 1024
         self.mlp = nn.Sequential(
             nn.Conv2d(in_features + condition_dim, bottleneck,
-                      kernel_size=1, stride=1, padding=0),
+                      kernel_size = 1, stride=1, padding=0),
             nn.GELU(),
             # 2 for p linear norm, 2 for t linear norm
-            nn.Conv2d(bottleneck, 2+2, kernel_size=1, stride=1, padding=0),
+            nn.Conv2d(bottleneck, 64, kernel_size=1, stride=1, padding=0),
             nn.Softplus()
         )
+
+
+        # self.conditional_log_binomial= nn.Sequential(
+        #     nn.Conv2d(last_in + bin_embedding_dim, 1024,
+        #               kernel_size = 3, stride=1, padding=0),
+        #     nn.GELU(),
+        #     # 2 for p linear norm, 2 for t linear norm
+        #     nn.Conv2d(1024, n_bins, kernel_size=1, stride=1, padding=0),
+        #     nn.Softplus()
+        # )
 
     def forward(self, x, cond):
         """Forward pass
@@ -107,15 +118,5 @@ class ConditionalLogBinomial(nn.Module):
         Returns:
             torch.Tensor: Output log binomial distribution
         """
-        pt = self.mlp(torch.concat((x, cond), dim=1))
-        p, t = pt[:, :2, ...], pt[:, 2:, ...]
 
-        p = p + self.p_eps
-        p = p[:, 0, ...] / (p[:, 0, ...] + p[:, 1, ...])
-
-        t = t + self.p_eps
-        t = t[:, 0, ...] / (t[:, 0, ...] + t[:, 1, ...])
-        t = t.unsqueeze(1)
-        t = (self.max_temp - self.min_temp) * t + self.min_temp
-
-        return self.log_binomial_transform(p, t)
+        return self.mlp(torch.concat((x, cond), dim=1))

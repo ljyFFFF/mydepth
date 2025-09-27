@@ -42,7 +42,7 @@ from typing import Callable, Optional
 import torch.nn.functional as F
 
 class ZoeDepth(DepthModel):
-    def __init__(self, core,  n_bins=64, bin_centers_type="softplus", bin_embedding_dim=128, min_depth=1e-3, max_depth=10,
+    def __init__(self, core,  n_bins=64, bin_centers_type="softplus", bin_embedding_dim=128, min_depth=1e-3, max_depth=80,
                  n_attractors=[16, 8, 4, 1], attractor_alpha=300, attractor_gamma=2, attractor_kind='sum', attractor_type='exp', min_temp=5, max_temp=50, train_midas=True,
                  midas_lr_factor=10, encoder_lr_factor=10, pos_enc_lr_factor=10, inverse_midas=False, **kwargs):
         """ZoeDepth model. This is the version of ZoeDepth that has a single metric head
@@ -128,8 +128,15 @@ class ZoeDepth(DepthModel):
         # use log binomial instead of softmax
         self.conditional_log_binomial = ConditionalLogBinomial(
             last_in, bin_embedding_dim, n_classes=n_bins, min_temp=min_temp, max_temp=max_temp)
-
-    def forward(self, x, return_final_centers=False, denorm=False, return_probs=False, **kwargs):
+        # self.conditional_log_binomial= nn.Sequential(
+        #     nn.Conv2d(last_in + bin_embedding_dim, 1024,
+        #               kernel_size = 3, stride=1, padding=0),
+        #     nn.GELU(),
+        #     # 2 for p linear norm, 2 for t linear norm
+        #     nn.Conv2d(1024, n_bins, kernel_size=1, stride=1, padding=0),
+        #     nn.Softplus()
+        # )
+    def forward(self, x, return_final_centers=True, denorm=False, return_probs=False, **kwargs):
         """
         Args:
             x (torch.Tensor): Input image tensor of shape (B, C, H, W)
@@ -160,7 +167,7 @@ class ZoeDepth(DepthModel):
 
         x_d0 = self.conv2(btlnck)
         x = x_d0
-        _, seed_b_centers = self.seed_bin_regressor(x)
+        _, seed_b_centers= self.seed_bin_regressor(x)
 
         if self.bin_centers_type == 'normed' or self.bin_centers_type == 'hybrid2':
             b_prev = (seed_b_centers - self.min_depth) / \
@@ -174,7 +181,7 @@ class ZoeDepth(DepthModel):
         for projector, attractor, x in zip(self.projectors, self.attractors, x_blocks):
             b_embedding = projector(x)
             b, b_centers = attractor(
-                b_embedding, b_prev, prev_b_embedding, interpolate=True)
+                b_embedding, b_prev, prev_b_embedding,  interpolate=True)
             b_prev = b.clone()
             prev_b_embedding = b_embedding.clone()
 
@@ -194,13 +201,14 @@ class ZoeDepth(DepthModel):
         b_embedding = nn.functional.interpolate(
             b_embedding, last.shape[-2:], mode='bilinear', align_corners=True)
         x = self.conditional_log_binomial(last, b_embedding)
-
+        # x = self.conditional_log_binomial(torch.concat((last, b_embedding),dim=1))
+    
+        
         # Now depth value is Sum px * cx , where cx are bin_centers from the last bin tensor
         # print(x.shape, b_centers.shape)
         b_centers = nn.functional.interpolate(
             b_centers, x.shape[-2:], mode='bilinear', align_corners=True)
         out = torch.sum(x * b_centers, dim=1, keepdim=True)
-
         # Structure output dict
         output = dict(metric_depth=out)
         if return_final_centers or return_probs:
@@ -210,6 +218,7 @@ class ZoeDepth(DepthModel):
             output['probs'] = x
 
         return output
+
 
     def get_lr_params(self, lr):
         """
@@ -572,7 +581,6 @@ class ZoeDepth2(DepthModel):
         y = self.max_val - self.relu(self.max_val - y)
         output = dict(metric_depth=y)
         return output
-
 
     def get_lr_params(self, lr):
         """

@@ -51,17 +51,19 @@ def infer(model, images, **kwargs):
         else:
             raise NotImplementedError(f"Unknown output type {type(pred)}")
         return pred
-
+    def  get_bins(pred):
+        bins = pred['bin_centers']
+        # print(bins.max())
+        return bins.mean(dim=1, keepdim=True)
     pred1 = model(images, **kwargs)
+    bins = get_bins(pred1)
     pred1 = get_depth_from_prediction(pred1)
-
     pred2 = model(torch.flip(images, [3]), **kwargs)
     pred2 = get_depth_from_prediction(pred2)
     pred2 = torch.flip(pred2, [3])
 
     mean_pred = 0.5 * (pred1 + pred2)
-
-    return mean_pred
+    return mean_pred,bins
 
 
 @torch.no_grad()
@@ -77,8 +79,8 @@ def evaluate(model, test_loader, config, round_vals=True, round_precision=3):
         depth = depth.squeeze().unsqueeze(0).unsqueeze(0)
         focal = sample.get('focal', torch.Tensor(
             [715.0873]).cuda())  # This magic number (focal) is only used for evaluating BTS model
-        pred = infer(model, image, dataset=sample['dataset'][0], focal=focal)
-
+        pred,bins = infer(model, image, dataset=sample['dataset'][0], focal=focal)
+        # config.save_images = 'save'
         # Save image, depth, pred for visualization
         if "save_images" in config and config.save_images:
             import os
@@ -89,12 +91,14 @@ def evaluate(model, test_loader, config, round_vals=True, round_precision=3):
 
             os.makedirs(config.save_images, exist_ok=True)
             # def save_image(img, path):
+            b = colorize(bins.squeeze().cpu().numpy(), 0, 10)
             d = colorize(depth.squeeze().cpu().numpy(), 0, 10)
             p = colorize(pred.squeeze().cpu().numpy(), 0, 10)
             im = transforms.ToPILImage()(image.squeeze().cpu())
             im.save(os.path.join(config.save_images, f"{i}_img.png"))
             Image.fromarray(d).save(os.path.join(config.save_images, f"{i}_depth.png"))
             Image.fromarray(p).save(os.path.join(config.save_images, f"{i}_pred.png"))
+            Image.fromarray(b).save(os.path.join(config.save_images, f"{i}_bins.png"))
 
 
 
@@ -145,7 +149,11 @@ if __name__ == '__main__':
     overwrite_kwargs = parse_unknown(unknown_args)
     args.model = 'zoedepth'
     args.dataset = "kitti"
-    args.pretrained_resource = "local::depth_anything_finetune/ZoeDepthv1_10-Jun_00-04-6f756e384518_best.pt"
+    # ZoeDepthv1_20-Jun_14-11-77cdae51c415_best.pt
+    #ZoeDepthv1_19-Jun_16-57-b4e6018d84f0_best.pt
+    args.pretrained_resource = "local::depth_anything_finetune/ZoeDepthv1_04-Jul_15-36-63d191c6c602_best.pt"
+
+   
     if "ALL_INDOOR" in args.dataset:
         datasets = ALL_INDOOR
     elif "ALL_OUTDOOR" in args.dataset:

@@ -12,6 +12,10 @@
             "program": "/data3/ljy/Depth-Anything/metric_depth/train.py",
             "console": "integratedTerminal",
             "cwd": "/data3/ljy/Depth-Anything/metric_depth/",
+            "env": {
+                "WANDB_MODE": "offline",
+                "CUDA_VISIBLE_DEVICES": "0"
+            }
             
 
         },

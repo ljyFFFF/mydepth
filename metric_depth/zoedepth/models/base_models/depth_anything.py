@@ -182,7 +182,8 @@ class PrepForMidas(object):
         #     mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5])
         self.normalization = Normalize(
             mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-        do_resize = False
+        # do_resize = False
+        print(keep_aspect_ratio)
         self.resizer = Resize(net_w, net_h, keep_aspect_ratio=keep_aspect_ratio, ensure_multiple_of=14, resize_method=resize_mode) \
             if do_resize else nn.Identity()
 

@@ -81,6 +81,8 @@ class SeedBinRegressorUnnormed(nn.Module):
         """
         super().__init__()
         self.version = "1_1"
+        self.max_depth = max_depth
+        self.n_bins = n_bins
         self._net = nn.Sequential(
             nn.Conv2d(in_features, mlp_dim, 1, 1, 0),
             nn.ReLU(inplace=True),
@@ -93,8 +95,12 @@ class SeedBinRegressorUnnormed(nn.Module):
         Returns tensor of bin_width vectors (centers). One vector b for every pixel
         """
         B_centers = self._net(x)
-        return B_centers, B_centers
-
+        # n, c, h, w = B_centers.shape
+        # B_center = B_centers.view(n, 2, self.n_bins, h, w)
+        # center = B_center[:, 0, ...]     # 当前尺度的 bin 值预测: (n, nbins, h, w)
+        # conf_cur = B_center[:, 1, ...]   #
+        # return center, center, conf_cur
+        return B_centers,B_centers
 
 class Projector(nn.Module):
     def __init__(self, in_features, out_features, mlp_dim=128):

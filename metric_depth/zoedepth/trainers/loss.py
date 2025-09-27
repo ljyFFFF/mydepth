@@ -64,18 +64,25 @@ class SILogLoss(nn.Module):
 
             input = input[mask]
             target = target[mask]
-
-        with amp.autocast(enabled=False):  # amp causes NaNs in this loss function
+        with torch.amp.autocast(device_type='cuda', enabled=False):  # 禁用 AMP，防止 NaN
             alpha = 1e-7
             g = torch.log(input + alpha) - torch.log(target + alpha)
-
-            # n, c, h, w = g.shape
-            # norm = 1/(h*w)
-            # Dg = norm * torch.sum(g**2) - (0.85/(norm**2)) * (torch.sum(g))**2
 
             Dg = torch.var(g) + self.beta * torch.pow(torch.mean(g), 2)
 
             loss = 10 * torch.sqrt(Dg)
+
+        # with amp.autocast(enabled=False):  # amp causes NaNs in this loss function
+        #     alpha = 1e-7
+        #     g = torch.log(input + alpha) - torch.log(target + alpha)
+
+        #     # n, c, h, w = g.shape
+        #     # norm = 1/(h*w)
+        #     # Dg = norm * torch.sum(g**2) - (0.85/(norm**2)) * (torch.sum(g))**2
+
+        #     Dg = torch.var(g) + self.beta * torch.pow(torch.mean(g), 2)
+
+        #     loss = 10 * torch.sqrt(Dg)
 
         if torch.isnan(loss):
             print("Nan SILog loss")
